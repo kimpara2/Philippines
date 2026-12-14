@@ -19,6 +19,18 @@ const config: Config = {
           DEFAULT: "#f59e0b",  // アンバーゴールド
           hover: "#d97706",
         },
+        // 金色（トップページの新デザイン）
+        gold: {
+          DEFAULT: "#e2b65c",
+          light: "#f3d58a",
+          dark: "#b8913f",
+        },
+        // 濃紺（トップページの新デザイン）
+        navy: {
+          DEFAULT: "#0a1028",
+          card: "#161d36",
+          border: "#2a3354",
+        },
         dark: {
           DEFAULT: "#0f172a",  // 濃い紺（背景）
           card: "#1e293b",     // カード背景

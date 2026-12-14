@@ -3,22 +3,45 @@
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
-import { StoreCard } from "@/components/store/StoreCard";
 import { RecruitBanner } from "@/components/recruit/RecruitBanner";
 import { FeaturedCastSection } from "@/components/cast/FeaturedCastSection";
-import type { Store, CastPreview } from "@/types/database";
+import type { Store } from "@/types/database";
 import { getTranslations } from "next-intl/server";
-import { Wine, GlassWater, Gem, Users, Martini, Mountain, Castle, Waves, Map, MapPin } from "lucide-react";
-// Wine/GlassWater/Gem/Martini still used in genre section
+import { Crown, Martini, MicVocal, TreePalm, GlassWater, MapPin, ChevronRight, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 // 東海エリア一覧
-const PREFECTURES: { name: string; Icon: LucideIcon; areas: string[] }[] = [
-  { name: "愛知", Icon: Map,      areas: ["栄", "錦", "大須", "名古屋"] },
-  { name: "静岡", Icon: Mountain, areas: ["浜松", "静岡市", "沼津"] },
-  { name: "岐阜", Icon: Castle,   areas: ["岐阜市"] },
-  { name: "三重", Icon: Waves,    areas: ["四日市"] },
+const PREFECTURES: { name: string; image: string; label: string; areas: string[] }[] = [
+  { name: "愛知", image: "/home/area-aichi.jpg",    label: "名古屋・栄・錦・大須", areas: ["栄", "錦", "大須", "名古屋"] },
+  { name: "静岡", image: "/home/area-shizuoka.jpg", label: "浜松・静岡・沼津",     areas: ["浜松", "静岡市", "沼津"] },
+  { name: "岐阜", image: "/home/area-gifu.jpg",     label: "岐阜市",               areas: ["岐阜市"] },
+  { name: "三重", image: "/home/area-mie.jpg",      label: "四日市",               areas: ["四日市"] },
 ];
+
+// ジャンル一覧
+const GENRES: { name: string; Icon: LucideIcon }[] = [
+  { name: "キャバクラ",     Icon: Crown },
+  { name: "ガールズバー",   Icon: Martini },
+  { name: "スナック",       Icon: MicVocal },
+  { name: "フィリピンパブ", Icon: TreePalm },
+  { name: "バー",           Icon: GlassWater },
+];
+
+// 見出し（左に金色の線・右に「すべて見る」）
+function SectionTitle({ title, href, linkLabel }: { title: string; href: string; linkLabel: string }) {
+  return (
+    <div className="flex items-center justify-between mb-4">
+      <h2 className="flex items-center gap-2.5 text-white font-bold text-lg sm:text-xl">
+        <span className="w-1 h-5 bg-gold rounded-sm" />
+        {title}
+      </h2>
+      <Link href={href} className="flex items-center text-gold hover:text-gold-light text-xs sm:text-sm transition-colors">
+        {linkLabel}
+        <ChevronRight size={16} />
+      </Link>
+    </div>
+  );
+}
 
 type SiteNews = {
   id: string;
@@ -54,19 +77,10 @@ export default async function HomePage() {
     .eq("is_approved", true)
     .order("created_at", { ascending: false })
     .limit(8);
-  const stores = storesRaw as Store[] | null;
-
-  // キャスト写真を取得
-  const storeIds = (stores ?? []).map((s) => s.id);
-  const castsRaw = storeIds.length > 0
-    ? (await supabase.from("cast_members").select("id, store_id, name, profile_image_url").in("store_id", storeIds).eq("is_active", true).order("sort_order")).data
+  // 写真のある店舗を先に並べる（新しい順はそのまま）
+  const stores = storesRaw
+    ? [...(storesRaw as Store[])].sort((x, y) => Number(!x.cover_image_url) - Number(!y.cover_image_url))
     : null;
-  const castsByStore: Record<string, CastPreview[]> = {};
-  (castsRaw ?? []).forEach((c) => {
-    const cast = c as CastPreview;
-    if (!castsByStore[cast.store_id]) castsByStore[cast.store_id] = [];
-    castsByStore[cast.store_id].push(cast);
-  });
 
   // おすすめキャストを取得（最大5人）
   const { data: featuredCastsRaw } = await supabase
@@ -130,69 +144,60 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-    <div>
+    <div className="bg-navy">
       {/* ヒーローセクション */}
-      <section className="relative w-full overflow-hidden">
-        {/* 画像：比率を保って縮小 */}
-        <Image
-          src="/hero.png"
-          alt="東海NIGHT ヒーロー背景"
-          width={1920}
-          height={835}
-          className="w-full h-auto block"
-          priority
-          unoptimized
-        />
-
-        {/* 検索バー（画像下部に絶対配置） */}
-        <div className="absolute bottom-[6%] left-0 right-0 px-4">
-          <form action="/search" method="get" className="w-[52%] sm:max-w-xs mx-auto">
-            <div
-              className="flex items-center justify-center gap-2 bg-black/70 backdrop-blur-md rounded-full px-3 py-2.5 sm:px-5 sm:py-3 transition-all"
-              style={{
-                border: "1.5px solid rgba(168,85,247,0.7)",
-                boxShadow: "0 0 16px rgba(168,85,247,0.55), 0 0 40px rgba(168,85,247,0.2)",
-              }}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(168,85,247,0.9)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 sm:w-[18px] sm:h-[18px]">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
-              <input
-                type="text"
-                name="q"
-                placeholder="店舗を探す"
-                className="flex-1 min-w-0 bg-transparent text-white placeholder-purple-300/60 focus:outline-none text-xs sm:text-sm"
-              />
-              <button type="submit" className="hidden sm:block shrink-0 text-purple-300/70 hover:text-white transition-colors text-xs font-bold tracking-wide">
-                {t("searchButton")}
-              </button>
-            </div>
+      <section className="relative w-full bg-navy">
+        <div className="relative max-w-5xl mx-auto">
+          <Image
+            src="/home/hero.jpg"
+            alt="今夜の遊び場が、きっと見つかる。TOKAI NIGHT 東海エリアのナイトスポット情報ガイド"
+            width={941}
+            height={428}
+            className="w-full h-auto block"
+            priority
+            unoptimized
+          />
+          {/* 検索バー（画像の中の検索バーの位置にぴったり重ねる） */}
+          <form
+            action="/search"
+            method="get"
+            className="absolute left-[9%] right-[9%] top-[71.5%] h-[19.5%] flex items-center gap-3 bg-white rounded-full pl-[4%] pr-2 shadow-lg shadow-black/40"
+          >
+            <Search className="text-gray-700 shrink-0 w-5 h-5 sm:w-7 sm:h-7" strokeWidth={2} />
+            <input
+              type="text"
+              name="q"
+              aria-label="店舗を検索"
+              placeholder="エリア・店舗名・サービスで探す"
+              className="flex-1 min-w-0 bg-transparent text-gray-900 placeholder-gray-500 focus:outline-none text-sm sm:text-lg"
+            />
+            <button type="submit" className="hidden sm:block shrink-0 bg-navy text-gold font-bold text-sm px-5 py-2 rounded-full hover:bg-navy-card transition-colors">
+              {t("searchButton")}
+            </button>
           </form>
         </div>
       </section>
 
       {/* エリアから探す */}
-      <section className="max-w-6xl mx-auto px-4 py-12">
-        <h2 className="text-xl font-bold text-accent mb-6 flex items-center gap-2">
-          <MapPin size={20} className="text-accent" />
-          {t("browseByArea")}
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {PREFECTURES.map(({ name, Icon, areas }) => (
-            <div key={name} className="bg-dark-card border border-dark-border rounded-xl p-4 hover:border-primary transition-all hover:shadow-lg hover:shadow-primary/10">
-              <Link href={`/area/${name}`} className="flex items-center gap-2 mb-3 group">
-                <Icon size={18} className="text-primary shrink-0" />
-                <span className="text-white font-bold group-hover:text-primary transition-colors">
-                  {name}
-                </span>
+      <section id="area" className="max-w-6xl mx-auto px-4 pt-8 pb-6 scroll-mt-16">
+        <SectionTitle title="エリアから探す" href="/stores" linkLabel="すべてのエリアを見る" />
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
+          {PREFECTURES.map(({ name, image, label, areas }) => (
+            <div key={name} className="group relative rounded-xl overflow-hidden border border-white/15 bg-navy-card hover:border-gold/70 transition-colors">
+              <Link href={`/area/${name}`} className="block">
+                <div className="relative aspect-[4/3] sm:aspect-[16/10]">
+                  <Image src={image} alt={`${name}エリア`} fill sizes="25vw" className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-navy-card" />
+                </div>
+                <div className="px-2 sm:px-3 pb-2.5 sm:pb-3 -mt-4 sm:-mt-6 relative">
+                  <div className="text-white font-bold text-lg sm:text-2xl leading-tight drop-shadow">{name}</div>
+                  <div className="text-white/80 text-[9px] sm:text-xs leading-tight">{label}</div>
+                </div>
               </Link>
-              <div className="flex flex-wrap gap-1.5">
+              {/* PCでは市区のリンクも出す */}
+              <div className="hidden sm:flex flex-wrap gap-1 px-3 pb-3">
                 {areas.map((area) => (
-                  <Link
-                    key={area}
-                    href={`/area/${area}`}
-                    className="text-xs text-gray-400 hover:text-primary bg-dark rounded px-2 py-1 transition-colors"
-                  >
+                  <Link key={area} href={`/area/${area}`} className="text-[11px] text-white/70 hover:text-gold border border-white/15 rounded-full px-2 py-0.5 transition-colors">
                     {area}
                   </Link>
                 ))}
@@ -200,45 +205,71 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
-        <div className="text-center mt-6">
-          <Link href="/stores" className="text-gray-400 hover:text-primary text-sm transition-colors">
-            すべての店舗を見る →
-          </Link>
-        </div>
-      </section>
-
-      {/* 求人バナー */}
-      <section className="max-w-6xl mx-auto px-4 pb-8">
-        <RecruitBanner count={recruitCount ?? 0} />
       </section>
 
       {/* ジャンルから探す */}
-      <section className="max-w-6xl mx-auto px-4 pb-12">
-        <h2 className="text-xl font-bold text-accent mb-6 flex items-center gap-2">
-          <Martini size={20} />
-          ジャンルから探す
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {[
-            { name: "フィリピンパブ", Icon: Wine,       desc: "フィリピン人キャスト在籍" },
-            { name: "スナック",       Icon: GlassWater, desc: "ママと気軽に一杯" },
-            { name: "ガールズバー",   Icon: Users,      desc: "カジュアルに楽しむ" },
-            { name: "バー",           Icon: Martini,    desc: "大人の夜の定番" },
-            { name: "キャバクラ",     Icon: Gem,        desc: "ラグジュアリーな夜" },
-          ].map(({ name, Icon, desc }) => (
+      <section className="max-w-6xl mx-auto px-4 pb-6">
+        <SectionTitle title="ジャンルから探す" href="/stores" linkLabel="すべてのジャンルを見る" />
+        <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
+          {GENRES.map(({ name, Icon }) => (
             <Link
               key={name}
               href={`/stores?category=${encodeURIComponent(name)}`}
-              className="bg-dark-card border border-dark-border rounded-xl p-4 hover:border-primary hover:shadow-lg hover:shadow-primary/10 transition-all group text-center"
+              className="group flex flex-col items-center justify-center gap-1.5 sm:gap-2 py-3 sm:py-5 rounded-xl bg-gradient-to-b from-navy-card to-navy border border-white/15 hover:border-gold/70 transition-colors"
             >
-              <div className="flex justify-center mb-3">
-                <Icon size={32} className="text-primary group-hover:text-accent transition-colors" />
-              </div>
-              <div className="text-white font-bold text-sm group-hover:text-primary transition-colors mb-1">{name}</div>
-              <div className="text-gray-500 text-xs">{desc}</div>
+              <Icon className="text-gold w-6 h-6 sm:w-9 sm:h-9" strokeWidth={1.5} />
+              <span className="text-white text-[10px] sm:text-sm whitespace-nowrap tracking-tight group-hover:text-gold transition-colors">{name}</span>
             </Link>
           ))}
         </div>
+      </section>
+
+      {/* 新着店舗 */}
+      <section className="max-w-6xl mx-auto px-4 pb-10">
+        <SectionTitle title="新着店舗" href="/stores" linkLabel="すべての新着店舗を見る" />
+        {stores && stores.length > 0 ? (
+          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-2 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-3 lg:grid-cols-4 sm:overflow-visible">
+            {stores.map((store) => (
+              <Link
+                key={store.id}
+                href={`/stores/${store.slug}`}
+                className="group snap-start shrink-0 w-[44%] sm:w-auto rounded-xl overflow-hidden border border-white/20 bg-navy-card hover:border-gold/70 transition-colors"
+              >
+                <div className="relative aspect-[4/3]">
+                  {store.cover_image_url ? (
+                    <Image src={store.cover_image_url} alt={store.name} fill sizes="(max-width: 640px) 45vw, 25vw" className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-br from-navy-border via-navy-card to-navy flex items-center justify-center">
+                      <Martini className="text-gold/40 w-10 h-10" strokeWidth={1.2} />
+                    </div>
+                  )}
+                  {store.area && (
+                    <span className="absolute left-2 bottom-2 flex items-center gap-0.5 bg-gold text-navy text-[10px] sm:text-xs font-bold rounded-full px-2 py-0.5">
+                      <MapPin size={11} strokeWidth={2.5} />
+                      {store.area}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 px-2.5 py-2 sm:px-3 sm:py-2.5">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-white font-bold text-sm sm:text-base truncate group-hover:text-gold transition-colors">{store.name}</div>
+                    <div className="text-white/60 text-[11px] sm:text-xs truncate">{store.category ?? "\u00a0"}</div>
+                  </div>
+                  <ChevronRight className="text-white/70 shrink-0" size={18} />
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16 bg-navy-card rounded-2xl border border-navy-border">
+            <p className="text-gray-400">{t("noStores")}</p>
+          </div>
+        )}
+      </section>
+
+      {/* 求人バナー */}
+      <section className="max-w-6xl mx-auto px-4 pb-10">
+        <RecruitBanner count={recruitCount ?? 0} />
       </section>
 
       {/* おすすめ女子 */}
@@ -247,34 +278,6 @@ export default async function HomePage() {
           <FeaturedCastSection casts={featuredCasts} />
         </section>
       )}
-
-      {/* 新着店舗 */}
-      <section className="max-w-6xl mx-auto px-4 pb-16">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold text-accent flex items-center gap-2">
-            {t("newStores")}
-          </h2>
-          <Link href="/stores" className="text-primary hover:text-primary-hover text-sm transition-colors">
-            {t("viewAll")}
-          </Link>
-        </div>
-
-        {stores && stores.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {stores.map((store) => (
-              <StoreCard key={store.id} store={store} casts={castsByStore[store.id]} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-16 bg-dark-card rounded-2xl border border-dark-border">
-            <div className="flex justify-center mb-4"><Wine size={52} className="text-primary opacity-40" /></div>
-            <p className="text-gray-400 text-lg mb-2">{t("noStores")}</p>
-            <p className="text-gray-500 text-sm">
-              Supabaseを設定して店舗を追加してみましょう！
-            </p>
-          </div>
-        )}
-      </section>
 
       {/* サイトニュース・コラム */}
       {siteNews && siteNews.length > 0 && (

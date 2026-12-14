@@ -9,6 +9,7 @@ import { ReviewCard } from "@/components/review/ReviewCard";
 import { StarRating } from "@/components/ui/StarRating";
 import { PhotoSlideshow } from "@/components/store/PhotoSlideshow";
 import { MapEmbed } from "@/components/store/MapEmbed";
+import { FavoriteButton } from "@/components/store/FavoriteButton";
 import type { Metadata } from "next";
 import type { ReviewWithProfile } from "@/types/database";
 
@@ -193,6 +194,9 @@ export default async function StoreDetailPage({ params }: Props) {
           {/* 店舗名・評価 */}
           <div>
             <h1 className="text-3xl font-black text-white mb-2">{store.name}</h1>
+            <div className="mb-3">
+              <FavoriteButton slug={store.slug} />
+            </div>
             {avgRating !== null && (
               <div className="flex items-center gap-2 mb-3">
                 <StarRating rating={Math.round(avgRating)} />
