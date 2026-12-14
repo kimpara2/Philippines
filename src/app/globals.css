@@ -3,6 +3,11 @@
 @tailwind utilities;
 
 /* サイト全体のベーススタイル */
+/* スマホで画面全体が横にずれないようにする（clip は sticky ヘッダーを壊さない） */
+html,
+body {
+  overflow-x: clip;
+}
 body {
   background-color: #0f172a;
   color: #f8fafc;

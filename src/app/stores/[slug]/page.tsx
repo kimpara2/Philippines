@@ -1,6 +1,7 @@
 // 店舗詳細ページ
 
 import { createClient } from "@/lib/supabase/server";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -223,9 +224,7 @@ export default async function StoreDetailPage({ params }: Props) {
             sizes="(max-width: 768px) 100vw, 896px"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-8xl">🍹</span>
-          </div>
+          <NoPhoto wide className="absolute inset-0" />
         )}
         {store.area && (
           <div className="absolute top-4 left-4">
@@ -494,7 +493,7 @@ export default async function StoreDetailPage({ params }: Props) {
                   {r.cover_image_url ? (
                     <Image src={r.cover_image_url} alt={r.name} fill sizes="(max-width: 768px) 50vw, 300px" className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
                   ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-gray-600 text-xs">写真未掲載</div>
+                    <NoPhoto className="absolute inset-0" />
                   )}
                 </div>
                 <div className="p-2.5">

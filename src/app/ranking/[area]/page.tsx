@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -141,7 +142,7 @@ export default async function RankingAreaPage({ params }: Props) {
                         unoptimized
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-3xl">🍹</div>
+                      <NoPhoto />
                     )}
                   </div>
 

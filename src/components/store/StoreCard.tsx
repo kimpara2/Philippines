@@ -3,6 +3,7 @@
 // 店舗カードコンポーネント（店舗一覧ページなどで使う）
 
 import Link from "next/link";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Image from "next/image";
 import type { Store, CastPreview } from "@/types/database";
 import { useTranslations } from "next-intl";
@@ -36,9 +37,7 @@ export function StoreCard({ store, casts }: StoreCardProps) {
               unoptimized
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="text-5xl">🍹</span>
-            </div>
+            <NoPhoto />
           )}
           {store.area && (
             <div className="absolute top-2 left-2">

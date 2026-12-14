@@ -1,6 +1,7 @@
 // フィリピンパブ 人気ランキングページ — 口コミ評価順
 
 import { createClient } from "@/lib/supabase/server";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -171,9 +172,7 @@ export default async function RankingPage({ searchParams }: Props) {
                         unoptimized
                       />
                     ) : (
-                      <div className="absolute inset-0 bg-dark-border flex items-center justify-center text-2xl md:text-4xl">
-                        🍹
-                      </div>
+                      <NoPhoto className="absolute inset-0" />
                     )}
                     {store.area && (
                       <div className="absolute top-2 left-2">

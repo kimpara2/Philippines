@@ -1,6 +1,7 @@
 // 求人一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
@@ -148,7 +149,7 @@ export default async function RecruitPage({ searchParams }: Props) {
                   {store.cover_image_url ? (
                     <Image src={store.cover_image_url} alt={store.name} fill className="object-cover" unoptimized />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl">🍹</div>
+                    <NoPhoto />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

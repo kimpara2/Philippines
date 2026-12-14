@@ -3,9 +3,10 @@
 // お気に入り店舗の一覧（このブラウザに保存されたもの）
 
 import { useEffect, useState } from "react";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, MapPin, ChevronRight, Martini } from "lucide-react";
+import { Heart, MapPin, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getFavorites, onFavoritesChange, toggleFavorite } from "@/lib/favorites";
 
@@ -59,7 +60,7 @@ export default function FavoritesPage() {
                   {s.cover_image_url ? (
                     <Image src={s.cover_image_url} alt={s.name} fill className="object-cover" unoptimized />
                   ) : (
-                    <Martini className="absolute inset-0 m-auto text-gold/40" size={26} />
+                    <NoPhoto className="absolute inset-0" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

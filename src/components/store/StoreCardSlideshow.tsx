@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Image from "next/image";
 
 type Props = {
@@ -40,9 +41,7 @@ export function StoreCardSlideshow({ images, storeName }: Props) {
 
   if (images.length === 0) {
     return (
-      <div className="aspect-[4/3] w-full bg-dark-border flex items-center justify-center text-5xl">
-        🍹
-      </div>
+      <NoPhoto className="relative aspect-[4/3] w-full bg-dark-border" />
     );
   }
 
