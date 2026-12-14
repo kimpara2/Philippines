@@ -1,5 +1,5 @@
 // SEO情報のスナップショットを取る（変更前後の比較用）
-// 使い方: node scripts/seo-snapshot.mjs <ベースURL> <出力ファイル.json>
+// 使い方: node scripts/seo-snapshot.mjs <ベースURL> <出力ファイル.json> [追加で調べるパス...]
 //   例: node scripts/seo-snapshot.mjs http://localhost:3000 docs/seo/before.json
 // 比較:  node scripts/seo-snapshot.mjs --diff docs/seo/before.json docs/seo/after.json
 
@@ -51,9 +51,10 @@ if (process.argv[2] === "--diff") {
     }
   }
 } else {
-  const [base, out] = process.argv.slice(2);
+  // 3つ目以降の引数で、調べるページを追加できる（例: /stores/店舗のslug）
+  const [base, out, ...extra] = process.argv.slice(2);
   const res = {};
-  for (const p of PATHS) { res[p] = await snap(base, p); process.stdout.write("."); }
+  for (const p of [...PATHS, ...extra]) { res[p] = await snap(base, p); process.stdout.write("."); }
   fs.writeFileSync(out, JSON.stringify(res, null, 2));
   console.log(`\n${out} に保存`);
 }

@@ -97,6 +97,21 @@ export default async function StoreDetailPage({ params }: Props) {
     .order("created_at", { ascending: false })
     .limit(3);
 
+  // 同じエリア・同じ業種のお店（写真のある店を優先、最大6件）
+  const { data: relatedRaw } = store.area && store.category
+    ? await supabase
+        .from("stores")
+        .select("id, slug, name, area, category, cover_image_url, nearest_station")
+        .eq("area", store.area)
+        .eq("category", store.category)
+        .eq("is_published", true)
+        .eq("is_approved", true)
+        .neq("id", store.id)
+        .order("cover_image_url", { ascending: false, nullsFirst: false })
+        .limit(6)
+    : { data: null };
+  const related = (relatedRaw ?? []) as { id: string; slug: string; name: string; area: string | null; category: string | null; cover_image_url: string | null; nearest_station: string | null }[];
+
   // 平均評価を計算
   const avgRating =
     reviews && reviews.length > 0
@@ -459,6 +474,38 @@ export default async function StoreDetailPage({ params }: Props) {
           </div>
         </div>
       </div>
+
+      {/* 近くの同じ業種のお店 */}
+      {related.length > 0 && store.area && store.category && (
+        <section className="mt-12">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-accent">{store.area}のほかの{store.category}</h2>
+            <Link
+              href={`/area/${store.area}?category=${encodeURIComponent(store.category)}`}
+              className="text-primary text-sm hover:underline"
+            >
+              {store.area}の{store.category}一覧を見る →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {related.map((r) => (
+              <Link key={r.id} href={`/stores/${r.slug}`} className="group bg-dark-card border border-dark-border rounded-xl overflow-hidden hover:border-primary transition-colors">
+                <div className="relative aspect-[4/3] bg-dark">
+                  {r.cover_image_url ? (
+                    <Image src={r.cover_image_url} alt={r.name} fill sizes="(max-width: 768px) 50vw, 300px" className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center text-gray-600 text-xs">写真未掲載</div>
+                  )}
+                </div>
+                <div className="p-2.5">
+                  <div className="text-white text-sm font-bold truncate group-hover:text-primary transition-colors">{r.name}</div>
+                  {r.nearest_station && <div className="text-gray-500 text-xs truncate">{r.nearest_station}</div>}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

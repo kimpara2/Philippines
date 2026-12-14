@@ -1,7 +1,11 @@
 // エリア別店舗一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
-import { PREFECTURE_AREAS, isKnownArea } from "@/lib/areas";
+import { PREFECTURE_AREAS, PREFECTURES, isKnownArea, prefectureOf } from "@/lib/areas";
+import { computeAreaFacts } from "@/lib/storeFacts";
+import { dailyShuffle } from "@/lib/shuffle";
+import { Pagination } from "@/components/ui/Pagination";
+import { AreaFactsSection } from "@/components/store/AreaFactsSection";
 import { notFound } from "next/navigation";
 import { StoreListItem } from "@/components/store/StoreListItem";
 import { RecruitBanner } from "@/components/recruit/RecruitBanner";
@@ -256,8 +260,8 @@ export default async function AreaPage({ params, searchParams }: Props) {
   const adminAreaStores = allAreaStores.filter((s) => s.owner_id && adminIdsArea.has(s.owner_id));
   const otherAreaStores = allAreaStores.filter((s) => !s.owner_id || !adminIdsArea.has(s.owner_id));
   // 画像あり優先・画像なしは後ろに（それぞれランダム順）
-  const otherWithImage = otherAreaStores.filter((s) => s.cover_image_url).sort(() => Math.random() - 0.5);
-  const otherNoImage   = otherAreaStores.filter((s) => !s.cover_image_url).sort(() => Math.random() - 0.5);
+  const otherWithImage = dailyShuffle(otherAreaStores.filter((s) => s.cover_image_url));
+  const otherNoImage   = dailyShuffle(otherAreaStores.filter((s) => !s.cover_image_url));
   const allStoresSorted = [...adminAreaStores, ...otherWithImage, ...otherNoImage];
   const totalCount = allStoresSorted.length;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
@@ -329,15 +333,35 @@ export default async function AreaPage({ params, searchParams }: Props) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const pageLabel = `${decodedArea}の${category ?? "夜遊びスポット"}`;
+
+  // パンくず：トップ › 県 › エリア › エリアの業種
+  const pref = prefectureOf(decodedArea);
+  const crumbs: { name: string; href?: string }[] = [{ name: "トップ", href: "/" }];
+  if (pref) crumbs.push({ name: pref, href: `/area/${pref}` });
+  if (category) {
+    crumbs.push({ name: decodedArea, href: `/area/${decodedArea}` });
+    crumbs.push({ name: `${decodedArea}の${category}` });
+  } else {
+    crumbs.push({ name: decodedArea });
+  }
+
+  // 掲載データの集計（このページの条件に当てはまる全店舗）
+  const facts = computeAreaFacts(allAreaStores);
+
+  // 近くのエリア（同じ県の他エリア → 他県の主要エリア）
+  const sameAreas = pref ? (PREFECTURE_AREAS[pref] ?? []).filter((a) => a !== decodedArea) : (PREFECTURE_AREAS[decodedArea] ?? []);
+  const otherPrefs = PREFECTURES.filter((p) => p.name !== (pref ?? decodedArea)).map((p) => p.name);
+
   const jsonLdList = [
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "トップ", item: siteUrl },
-        { "@type": "ListItem", position: 2, name: "店舗一覧", item: siteUrl + "/stores" },
-        { "@type": "ListItem", position: 3, name: pageLabel },
-      ],
+      itemListElement: crumbs.map((c, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: c.name,
+        ...(c.href ? { item: siteUrl + encodeURI(c.href) } : {}),
+      })),
     },
     {
       "@context": "https://schema.org",
@@ -354,7 +378,7 @@ export default async function AreaPage({ params, searchParams }: Props) {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       name: pageLabel + "一覧 | 東海NIGHT",
-      description: `${decodedArea}のフィリピンパブ・スナック・ガールズバー情報を掲載。${stores?.length ?? 0}件掲載中。`,
+      description: `${decodedArea}のフィリピンパブ・スナック・ガールズバー情報を掲載。${totalCount}件掲載中。`,
       url: siteUrl + "/area/" + area,
       inLanguage: "ja",
       about: {
@@ -367,17 +391,18 @@ export default async function AreaPage({ params, searchParams }: Props) {
   const jsonLd = JSON.stringify(jsonLdList);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10">
+    <div className="max-w-7xl mx-auto px-4 py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
-      <nav className="text-sm text-gray-400 mb-6">
-        <Link href="/" className="hover:text-primary">トップ</Link>
-        <span className="mx-2">›</span>
-        <Link href="/stores" className="hover:text-primary">店舗一覧</Link>
-        <span className="mx-2">›</span>
-        <span className="text-white">{decodedArea}</span>
+      <nav aria-label="パンくずリスト" className="text-sm text-gray-400 mb-6 flex flex-wrap items-center gap-y-1">
+        {crumbs.map((c, i) => (
+          <span key={i} className="flex items-center">
+            {i > 0 && <span className="mx-2">›</span>}
+            {c.href ? <Link href={c.href} className="hover:text-primary">{c.name}</Link> : <span className="text-white">{c.name}</span>}
+          </span>
+        ))}
       </nav>
 
       <div className="flex items-start justify-between gap-4 mb-2">
@@ -391,7 +416,7 @@ export default async function AreaPage({ params, searchParams }: Props) {
           🏆 ランキングを見る
         </Link>
       </div>
-      <p className="text-gray-400 text-sm mb-2">{stores?.length ?? 0}件掲載中</p>
+      <p className="text-gray-400 text-sm mb-2">{totalCount}件掲載中</p>
       {(() => {
         const catText = category && AREA_CATEGORY_SEO_TEXT[decodedArea]?.[category];
         const areaText = !category && AREA_SEO_TEXT[decodedArea];
@@ -425,7 +450,7 @@ export default async function AreaPage({ params, searchParams }: Props) {
       </div>
 
       {stores && stores.length > 0 ? (
-        <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {stores.map((store) => (
             <StoreListItem key={store.id} store={store} casts={castsByStore[store.id]} photos={photosByStore[store.id]} />
           ))}
@@ -438,29 +463,30 @@ export default async function AreaPage({ params, searchParams }: Props) {
       )}
 
       {/* ページネーション */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-8">
-          {currentPage > 1 && (
-            <Link
-              href={`/area/${area}${category ? `?category=${encodeURIComponent(category)}&` : "?"}page=${currentPage - 1}`}
-              className="px-4 py-2 rounded-full bg-dark-card border border-dark-border text-gray-300 hover:border-primary hover:text-white text-sm font-bold transition-colors"
-            >← 前へ</Link>
-          )}
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Link
-              key={p}
-              href={`/area/${area}${category ? `?category=${encodeURIComponent(category)}&` : "?"}page=${p}`}
-              className={`w-9 h-9 flex items-center justify-center rounded-full text-sm font-bold transition-colors ${
-                p === currentPage ? "bg-primary text-white" : "bg-dark-card border border-dark-border text-gray-300 hover:border-primary hover:text-white"
-              }`}
-            >{p}</Link>
-          ))}
-          {currentPage < totalPages && (
-            <Link
-              href={`/area/${area}${category ? `?category=${encodeURIComponent(category)}&` : "?"}page=${currentPage + 1}`}
-              className="px-4 py-2 rounded-full bg-dark-card border border-dark-border text-gray-300 hover:border-primary hover:text-white text-sm font-bold transition-colors"
-            >次へ →</Link>
-          )}
+      <Pagination
+        current={currentPage}
+        total={totalPages}
+        href={(p) => `/area/${area}${category ? `?category=${encodeURIComponent(category)}${p > 1 ? `&page=${p}` : ""}` : p > 1 ? `?page=${p}` : ""}`}
+      />
+
+      {/* 掲載データから見た特徴 */}
+      {totalCount > 0 && <AreaFactsSection label={pageLabel} facts={facts} />}
+
+      {/* 近くのエリアの同じ業種 */}
+      {(sameAreas.length > 0 || otherPrefs.length > 0) && (
+        <div className="mt-10">
+          <h2 className="text-sm font-bold text-gray-400 mb-3">ほかのエリアの{category ?? "夜遊びスポット"}も見る</h2>
+          <div className="flex flex-wrap gap-2">
+            {[...sameAreas, ...otherPrefs].map((a) => (
+              <Link
+                key={a}
+                href={`/area/${a}${category ? `?category=${encodeURIComponent(category)}` : ""}`}
+                className="px-4 py-2 rounded-full bg-dark-card border border-dark-border text-gray-300 hover:border-primary hover:text-white text-sm font-bold transition-colors"
+              >
+                {a}の{category ?? "夜遊びスポット"}
+              </Link>
+            ))}
+          </div>
         </div>
       )}
 
