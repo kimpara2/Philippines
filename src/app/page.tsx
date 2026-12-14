@@ -1,13 +1,14 @@
 // トップページ
 
 import Link from "next/link";
+import { NoPhoto } from "@/components/store/NoPhoto";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { RecruitBanner } from "@/components/recruit/RecruitBanner";
 import { FeaturedCastSection } from "@/components/cast/FeaturedCastSection";
 import type { Store } from "@/types/database";
 import { getTranslations } from "next-intl/server";
-import { Crown, Martini, MicVocal, TreePalm, GlassWater, MapPin, ChevronRight, Search } from "lucide-react";
+import { Crown, Martini, MicVocal, TreePalm, GlassWater, MapPin, ChevronRight, Search, BookOpen } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 // 東海エリア一覧
@@ -52,23 +53,29 @@ type SiteNews = {
   created_at: string;
 };
 
-// カテゴリラベルは翻訳から取得するため、ここでは絵文字のみ定義
-const CATEGORY_EMOJI: Record<string, string> = {
-  news: "📰",
-  column: "✍️",
-  event: "🎉",
-};
+// コラム欄
+const NEWS_LABEL: Record<string, string> = { news: "ニュース", column: "コラム", event: "イベント" };
+// サムネイルがない記事に使う写真
+const COLUMN_FALLBACK = ["/home/column-1.jpg", "/home/column-2.jpg", "/home/column-3.jpg"];
 
-const CATEGORY_COLORS: Record<string, string> = {
-  news: "bg-blue-900/50 text-blue-400 border-blue-500/30",
-  column: "bg-purple-900/50 text-purple-400 border-purple-500/30",
-  event: "bg-yellow-900/50 text-yellow-400 border-yellow-500/30",
-};
+// 本文（マークダウン）から見出しや記号を除いた冒頭の文章
+function excerpt(body: string, title: string): string {
+  const text = body
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*#/.test(l))           // 見出し行は除く
+    .join(" ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")     // 画像
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")  // リンクは文字だけ
+    .replace(/[*_`>|~]/g, "")
+    .replace(/^\s*[-+]\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.startsWith(title) ? text.slice(title.length).trim() : text;
+}
 
 export default async function HomePage() {
   const supabase = await createClient();
   const t = await getTranslations("home");
-  const tc = await getTranslations("category");
 
   const { data: storesRaw } = await supabase
     .from("stores")
@@ -239,9 +246,7 @@ export default async function HomePage() {
                   {store.cover_image_url ? (
                     <Image src={store.cover_image_url} alt={store.name} fill sizes="(max-width: 640px) 45vw, 25vw" className="object-cover group-hover:scale-105 transition-transform duration-500" unoptimized />
                   ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-navy-border via-navy-card to-navy flex items-center justify-center">
-                      <Martini className="text-gold/40 w-10 h-10" strokeWidth={1.2} />
-                    </div>
+                    <NoPhoto className="absolute inset-0" />
                   )}
                   {store.area && (
                     <span className="absolute left-2 bottom-2 flex items-center gap-0.5 bg-gold text-navy text-[10px] sm:text-xs font-bold rounded-full px-2 py-0.5">
@@ -281,55 +286,56 @@ export default async function HomePage() {
 
       {/* サイトニュース・コラム */}
       {siteNews && siteNews.length > 0 && (
-        <section className="w-full pb-12">
-          <div className="max-w-6xl mx-auto px-4 mb-5 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-accent flex items-center gap-2">
-              {t("newsColumn")}
+        <section className="max-w-6xl mx-auto px-4 pb-12">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="flex items-center gap-2.5 text-gold font-bold text-lg sm:text-xl">
+              <BookOpen size={24} strokeWidth={1.6} />
+              {t("newsColumn").replace(/^\S+\s+/, "")}
             </h2>
-            <Link href="/blog" className="text-primary hover:text-primary-hover text-sm transition-colors">
-              {t("readMore")}
+            <Link href="/blog" className="flex items-center text-gold hover:text-gold-light text-xs sm:text-sm transition-colors">
+              {t("readMore").replace(/\s*→$/, "")}
+              <ChevronRight size={16} />
             </Link>
           </div>
 
-          {/* 最大3件を縦に並べる（左：正方形画像、右：テキスト） */}
-          <div className="divide-y divide-dark-border border-y border-dark-border">
-            {siteNews.slice(0, 3).map((post) => (
-              <Link key={post.id} href={`/blog/${post.id}`} className="block w-full group">
-                <div className="flex h-44 md:h-56 bg-dark-card group-hover:bg-dark transition-colors overflow-hidden">
-                  {/* 左：正方形画像 */}
-                  <div className="relative w-44 h-44 md:w-56 md:h-56 shrink-0">
-                    {post.thumbnail_url ? (
-                      <Image
-                        src={post.thumbnail_url}
-                        alt={post.title}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                        unoptimized
-                      />
-                    ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-purple-950 via-slate-900 to-pink-950 flex items-center justify-center text-5xl">
-                        {post.category === "news" ? "📰" : post.category === "column" ? "✍️" : "🎉"}
-                      </div>
-                    )}
+          {/* 最大3件を縦に並べる（左：写真、右：文章） */}
+          <div className="grid gap-3 md:grid-cols-3 md:gap-4">
+            {siteNews.slice(0, 3).map((post, i) => (
+              <Link
+                key={post.id}
+                href={`/blog/${post.id}`}
+                className="group flex md:flex-col gap-3 md:gap-0 p-2 md:p-0 rounded-xl border border-white/10 bg-navy-card/60 hover:border-gold/60 transition-colors overflow-hidden"
+              >
+                <div className="relative w-[42%] md:w-full aspect-square md:aspect-[16/10] shrink-0 rounded-lg md:rounded-none overflow-hidden">
+                  <Image
+                    src={post.thumbnail_url || COLUMN_FALLBACK[i % COLUMN_FALLBACK.length]}
+                    alt={post.title}
+                    fill
+                    sizes="(max-width: 768px) 42vw, 33vw"
+                    className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    unoptimized={!!post.thumbnail_url}
+                  />
+                </div>
+                <div className="flex-1 min-w-0 flex flex-col justify-center py-1 pr-1 md:p-4">
+                  <div className="flex items-center gap-2.5 mb-2">
+                    <span className="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full border border-gold text-gold font-bold">
+                      {NEWS_LABEL[post.category] ?? "お知らせ"}
+                    </span>
+                    <span className="text-white/50 text-[11px] sm:text-xs">
+                      {new Date(post.created_at).toLocaleDateString("ja-JP")}
+                    </span>
                   </div>
-                  {/* 右：テキスト */}
-                  <div className="flex-1 flex flex-col justify-center px-6 md:px-10 py-5">
-                    <div className="flex items-center gap-3 mb-3">
-                      <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${CATEGORY_COLORS[post.category]}`}>
-                        {CATEGORY_EMOJI[post.category]} {tc(post.category)}
-                      </span>
-                      <span className="text-gray-500 text-xs">
-                        {new Date(post.created_at).toLocaleDateString("ja-JP")}
-                      </span>
-                    </div>
-                    <h3 className="text-white font-black text-base md:text-xl leading-tight group-hover:text-primary transition-colors mb-2">
-                      {post.title}
-                    </h3>
-                    <p className="text-gray-400 text-sm line-clamp-2 leading-relaxed hidden md:block">
-                      {post.body}
+                  <h3 className="text-white font-bold text-[15px] sm:text-lg leading-snug line-clamp-3 group-hover:text-gold transition-colors mb-1.5">
+                    {post.title}
+                  </h3>
+                  {excerpt(post.body, post.title) && (
+                    <p className="text-white/60 text-xs sm:text-sm leading-relaxed line-clamp-2 mb-2">
+                      {excerpt(post.body, post.title)}
                     </p>
-                    <span className="text-primary text-xs mt-3 group-hover:underline">続きを読む →</span>
-                  </div>
+                  )}
+                  <span className="text-gold text-xs sm:text-sm underline underline-offset-4 decoration-gold/60">
+                    続きを読む →
+                  </span>
                 </div>
               </Link>
             ))}
