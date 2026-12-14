@@ -6,8 +6,8 @@ import Image from "next/image";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "ニュース・コラム | 東海NIGHT",
-  description: "東海NIGHTの最新ニュース・コラム・イベント情報をお届けします。全国のフィリピンパブ情報を発信中！",
+  title: "ニュース・コラム",
+  description: "東海NIGHTの最新ニュース・コラム・イベント情報をお届けします。東海エリアのフィリピンパブ・スナック情報を発信中！",
   alternates: {
     canonical: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/blog`,
   },

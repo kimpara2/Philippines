@@ -1,6 +1,8 @@
 // エリア別店舗一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
+import { PREFECTURE_AREAS, isKnownArea } from "@/lib/areas";
+import { notFound } from "next/navigation";
 import { StoreListItem } from "@/components/store/StoreListItem";
 import { RecruitBanner } from "@/components/recruit/RecruitBanner";
 import { FeaturedCastSection, type FeaturedCast } from "@/components/cast/FeaturedCastSection";
@@ -25,12 +27,6 @@ type AreaNews = {
 };
 
 // 県名 → 配下エリアのマッピング
-const PREFECTURE_AREAS: Record<string, string[]> = {
-  愛知:  ["栄", "錦", "大須", "名古屋"],
-  静岡:  ["浜松", "静岡市", "沼津"],
-  岐阜:  ["岐阜市"],
-  三重:  ["四日市"],
-};
 
 const CATEGORIES = ["フィリピンパブ", "スナック", "ガールズバー", "バー", "キャバクラ"];
 
@@ -180,6 +176,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { area } = await params;
   const { category, page } = await searchParams;
   const decodedArea = decodeURIComponent(area);
+  // 掲載していない地域は404（空ページを作らない）
+  if (!isKnownArea(decodedArea)) return { title: "ページが見つかりません", robots: { index: false } };
   const currentPage = Math.max(1, parseInt(page ?? "1"));
   const subAreas = PREFECTURE_AREAS[decodedArea];
   const searchAreas = subAreas ? [decodedArea, ...subAreas] : [decodedArea];
@@ -214,6 +212,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title,
     description,
     keywords: areaKeywords,
+    // 店舗が0件のページは内容が薄いので検索エンジンに載せない（取得失敗時は null なので対象外）
+    ...(count === 0 ? { robots: { index: false, follow: true } } : {}),
     openGraph: { title: `${title} | 東海NIGHT`, description },
     alternates: {
       canonical: currentPage === 1 ? baseUrl : `${baseUrl}${pageParam(currentPage)}`,
@@ -229,6 +229,7 @@ export default async function AreaPage({ params, searchParams }: Props) {
   const currentPage = Math.max(1, parseInt(page ?? "1"));
   const offset = (currentPage - 1) * PAGE_SIZE;
   const decodedArea = decodeURIComponent(area);
+  if (!isKnownArea(decodedArea)) notFound();
   const supabase = await createClient();
 
   // 県名の場合は配下エリアも含めて検索

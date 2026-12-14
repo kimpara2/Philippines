@@ -3,25 +3,33 @@
 import { createClient } from "@/lib/supabase/server";
 import { StoreListItem } from "@/components/store/StoreListItem";
 import Link from "next/link";
+import { SUB_AREAS, isKnownArea } from "@/lib/areas";
 import type { Metadata } from "next";
 import type { Store, CastPreview } from "@/types/database";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { area, category } = await searchParams;
+  const { area, category, q } = await searchParams;
   const prefix = [area, category].filter(Boolean).join(" ");
   const title = prefix ? `${prefix}の店舗一覧` : "東海の夜遊び店舗一覧";
   const description = category
     ? `東海（愛知・静岡・岐阜・三重）の${category}一覧${area ? `（${area}）` : ""}。営業時間・料金・アクセス情報を掲載。`
     : "東海エリアのフィリピンパブ・スナック・ガールズバー・バー・キャバクラ一覧。エリア・ジャンルで絞り込めます。";
-  return { title, description };
+  // 重複を避けるため、エリア指定ありはエリアページを正規URLにする
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const cat = category ? `?category=${encodeURIComponent(category)}` : "";
+  const canonical = area && isKnownArea(area)
+    ? `${siteUrl}/area/${encodeURIComponent(area)}${cat}`
+    : `${siteUrl}/stores${cat}`;
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    // キーワード検索の結果ページは検索エンジンに載せない
+    ...(q ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
-const AREAS = [
-  "栄", "錦", "大須", "名古屋",
-  "浜松", "静岡市", "沼津",
-  "岐阜市",
-  "四日市",
-];
+const AREAS = SUB_AREAS;
 
 const CATEGORIES = [
   "フィリピンパブ",

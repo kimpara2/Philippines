@@ -12,6 +12,8 @@ import { MapEmbed } from "@/components/store/MapEmbed";
 import { FavoriteButton } from "@/components/store/FavoriteButton";
 import type { Metadata } from "next";
 import type { ReviewWithProfile } from "@/types/database";
+import { storeTitle, storeDescription, storeKeywords, toGenre } from "@/lib/seo";
+import { isKnownArea, prefectureOf, areaDisplayName } from "@/lib/areas";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -22,24 +24,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient();
   const { data: store } = await supabase
     .from("stores")
-    .select("name, description, area, cover_image_url")
+    .select("name, description, area, category, cover_image_url")
     .eq("slug", slug)
+    .eq("is_published", true)
     .single();
 
   if (!store) return { title: "店舗が見つかりません" };
 
-  const areaText = store.area ? `${store.area}の` : "";
-  const title = `${store.name}｜${areaText}フィリピンパブ`;
-  const description = store.description
-    ? store.description.slice(0, 120)
-    : `${areaText}フィリピンパブ「${store.name}」の詳細情報。営業時間・料金・アクセス・キャスト情報をご確認ください。`;
+  const title = storeTitle(store);
+  const description = storeDescription(store);
 
   return {
     title,
     description,
-    keywords: [store.name, `${store.area}フィリピンパブ`, "フィリピンパブ", "スナック", store.area ?? ""].filter(Boolean),
+    keywords: storeKeywords(store),
     openGraph: {
-      title: `${title} | フィリピンパブどっと混む！！`,
+      title: `${title} | 東海NIGHT`,
       description,
       images: store.cover_image_url ? [{ url: store.cover_image_url, alt: store.name }] : [],
     },
@@ -147,19 +147,52 @@ export default async function StoreDetailPage({ params }: Props) {
     } : undefined,
   };
 
+  // パンくず：トップ › 県 › エリア › エリアの業種 › 店舗
+  const genre = toGenre(store.category);
+  const crumbs: { name: string; href?: string }[] = [{ name: "トップ", href: "/" }];
+  if (store.area && isKnownArea(store.area)) {
+    const pref = prefectureOf(store.area);
+    if (pref) crumbs.push({ name: pref, href: `/area/${pref}` });
+    crumbs.push({ name: areaDisplayName(store.area), href: `/area/${store.area}` });
+    if (genre) crumbs.push({ name: `${areaDisplayName(store.area)}の${genre}`, href: `/area/${store.area}?category=${encodeURIComponent(genre)}` });
+  } else {
+    crumbs.push({ name: "店舗一覧", href: "/stores" });
+  }
+  crumbs.push({ name: store.name });
+
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      ...(c.href ? { item: `${siteUrl}${encodeURI(c.href.split("?")[0])}${c.href.includes("?") ? "?" + c.href.split("?")[1] : ""}` } : {}),
+    })),
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+      />
       {/* パンくずリスト */}
-      <nav className="text-sm text-gray-400 mb-6">
-        <Link href="/" className="hover:text-primary">トップ</Link>
-        <span className="mx-2">›</span>
-        <Link href="/stores" className="hover:text-primary">店舗一覧</Link>
-        <span className="mx-2">›</span>
-        <span className="text-white">{store.name}</span>
+      <nav aria-label="パンくずリスト" className="text-sm text-gray-400 mb-6 flex flex-wrap items-center gap-y-1">
+        {crumbs.map((c, i) => (
+          <span key={i} className="flex items-center">
+            {i > 0 && <span className="mx-2">›</span>}
+            {c.href ? (
+              <Link href={c.href} className="hover:text-primary">{c.name}</Link>
+            ) : (
+              <span className="text-white">{c.name}</span>
+            )}
+          </span>
+        ))}
       </nav>
 
       {/* カバー画像 */}

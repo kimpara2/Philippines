@@ -2,15 +2,11 @@
 
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { SUB_AREAS } from "@/lib/areas";
 import Image from "next/image";
 import type { Metadata } from "next";
 
-const ALL_AREAS = [
-  "浜松", "静岡市", "沼津",
-  "栄", "錦", "大須", "名古屋",
-  "岐阜市",
-  "四日市",
-];
+const ALL_AREAS = SUB_AREAS;
 
 type Props = {
   searchParams: Promise<{ area?: string; all?: string }>;

@@ -12,6 +12,8 @@ type Props = {
 
 export const metadata: Metadata = {
   title: "検索結果",
+  // 検索結果ページは検索エンジンに載せない（リンクはたどってよい）
+  robots: { index: false, follow: true },
 };
 
 export default async function SearchPage({ searchParams }: Props) {

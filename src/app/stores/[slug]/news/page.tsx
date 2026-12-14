@@ -4,17 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { areaGenre } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: store } = await supabase.from("stores").select("name, area").eq("slug", slug).single();
+  const { data: store } = await supabase.from("stores").select("name, area, category").eq("slug", slug).single();
   if (!store) return { title: "店舗が見つかりません" };
 
   const title = `${store.name}のお知らせ・ブログ`;
-  const description = `${store.area ?? ""}のフィリピンパブ「${store.name}」の最新情報・イベント・お知らせ一覧`;
+  const description = `${areaGenre(store)}「${store.name}」の最新情報・イベント・お知らせ一覧`;
   return {
     title,
     description,

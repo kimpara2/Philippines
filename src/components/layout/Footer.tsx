@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { PREFECTURES } from "@/lib/areas";
+import { GENRES } from "@/lib/seo";
 import { MapPin, Store, Trophy, Newspaper, HelpCircle, Mail, LogIn, UserPlus, Settings } from "lucide-react";
 
 export function Footer() {
@@ -13,7 +15,7 @@ export function Footer() {
               <Logo />
             </div>
             <p className="text-gray-400 text-sm leading-relaxed">
-              全国のフィリピンパブ・スナック情報を網羅。
+              東海（愛知・静岡・岐阜・三重）のフィリピンパブ・スナック・ガールズバー・バー・キャバクラ情報を掲載。
               お店選びの参考にどうぞ！
             </p>
           </div>
@@ -22,14 +24,29 @@ export function Footer() {
           <div>
             <h3 className="text-accent font-bold mb-3 text-sm">エリアから探す</h3>
             <ul className="space-y-2">
-              {["東京", "大阪", "名古屋", "静岡", "横浜", "福岡"].map((area) => (
-                <li key={area}>
+              {PREFECTURES.map(({ name, areas }) => (
+                <li key={name} className="text-sm flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
-                    href={`/area/${area}`}
-                    className="text-gray-400 hover:text-primary text-sm transition-colors flex items-center gap-2"
+                    href={`/area/${name}`}
+                    className="text-gray-300 hover:text-primary transition-colors flex items-center gap-1 font-bold"
                   >
                     <MapPin size={13} className="shrink-0" />
-                    {area}
+                    {name}
+                  </Link>
+                  {areas.map((area) => (
+                    <Link key={area} href={`/area/${area}`} className="text-gray-400 hover:text-primary transition-colors">
+                      {area}
+                    </Link>
+                  ))}
+                </li>
+              ))}
+            </ul>
+            <h3 className="text-accent font-bold mt-5 mb-3 text-sm">ジャンルから探す</h3>
+            <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+              {GENRES.map((g) => (
+                <li key={g}>
+                  <Link href={`/stores?category=${encodeURIComponent(g)}`} className="text-gray-400 hover:text-primary transition-colors">
+                    {g}
                   </Link>
                 </li>
               ))}

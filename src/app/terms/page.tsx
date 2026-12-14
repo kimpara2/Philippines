@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "利用規約 | 東海NIGHT",
+  title: "利用規約",
   description: "東海NIGHTの利用規約です。サービスをご利用の前にお読みください。",
 };
 

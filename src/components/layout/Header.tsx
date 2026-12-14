@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { PREFECTURES } from "@/lib/areas";
 import { useTranslations } from "next-intl";
 import { MapPin, Menu, X, Briefcase, Search, Crown, Heart, BookOpen, Store } from "lucide-react";
 
@@ -67,7 +68,7 @@ export function Header() {
               店舗一覧
             </Link>
             <div className="flex flex-wrap gap-2 py-2">
-              {["愛知", "静岡", "岐阜", "三重"].map((label) => (
+              {PREFECTURES.map(({ name: label }) => (
                 <Link key={label} href={`/area/${label}`} className="flex items-center gap-1 text-sm text-white/90 hover:text-gold border border-navy-border rounded-full px-3 py-1" onClick={close}>
                   <MapPin size={13} className="text-gold shrink-0" />
                   {label}

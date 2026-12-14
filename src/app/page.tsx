@@ -127,7 +127,7 @@ export default async function HomePage() {
     "@type": "Organization",
     "name": "東海NIGHT",
     "url": siteUrl,
-    "description": "全国のフィリピンパブ・スナック情報ポータルサイト。エリアや口コミから人気のフィリピンパブを探せます。",
+    "description": "東海（愛知・静岡・岐阜・三重）のフィリピンパブ・スナック・ガールズバー・バー・キャバクラ情報ポータルサイト。エリアや口コミから人気のお店を探せます。",
     "potentialAction": {
       "@type": "SearchAction",
       "target": {

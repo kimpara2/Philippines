@@ -2,12 +2,15 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { isKnownArea } from "@/lib/areas";
 
 type Props = { params: Promise<{ area: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { area } = await params;
   const decodedArea = decodeURIComponent(area);
+  if (!isKnownArea(decodedArea)) return { title: "ページが見つかりません", robots: { index: false } };
   return {
     title: `${decodedArea}のフィリピンパブ・スナック ランキングTOP20`,
     description: `${decodedArea}エリアのフィリピンパブ・スナック・ガールズバーおすすめランキング。口コミ評価をもとに厳選TOP20をご紹介。`,
@@ -37,6 +40,7 @@ type RankingRow = {
 export default async function RankingAreaPage({ params }: Props) {
   const { area } = await params;
   const decodedArea = decodeURIComponent(area);
+  if (!isKnownArea(decodedArea)) notFound();
   const supabase = await createClient();
 
   const { data: rankingsRaw } = await supabase

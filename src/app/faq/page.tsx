@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "よくある質問（FAQ）| 東海NIGHT",
+  title: "よくある質問（FAQ）",
   description:
     "フィリピンパブ・スナックとは何か、料金・システム・初めての方の疑問をまとめました。浜松・東海エリアの夜遊び情報サイト 東海NIGHT のよくある質問ページです。",
   keywords: ["フィリピンパブ", "スナック", "よくある質問", "FAQ", "料金", "システム", "初めて", "浜松 フィリピンパブ", "浜松 スナック"],

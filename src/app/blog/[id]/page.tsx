@@ -46,14 +46,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!post) return { title: "記事が見つかりません" };
 
-  const title = `${post.title} | 東海NIGHT`;
+  // 末尾の「| 東海NIGHT」は共通テンプレートで付く
+  const title = post.title;
   const description = post.body.slice(0, 120);
 
   return {
     title,
     description,
     keywords: ["フィリピンパブ", "東海NIGHT", post.title],
-    openGraph: { title, description },
+    openGraph: { title: `${title} | 東海NIGHT`, description },
     alternates: {
       canonical: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/blog/${id}`,
     },

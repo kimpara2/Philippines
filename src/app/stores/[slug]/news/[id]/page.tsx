@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { areaGenre, storeKeywords } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string; id: string }> };
 
@@ -12,17 +13,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient();
 
   const { data: post } = await supabase.from("news_posts").select("title, body").eq("id", id).single();
-  const { data: store } = await supabase.from("stores").select("name, area").eq("slug", slug).single();
+  const { data: store } = await supabase.from("stores").select("name, area, category").eq("slug", slug).single();
 
   if (!post || !store) return { title: "記事が見つかりません" };
 
-  const title = `${post.title}｜${store.name}（${store.area ?? ""}のフィリピンパブ）`;
+  const title = `${post.title}｜${store.name}（${areaGenre(store)}）`;
   const description = post.body.slice(0, 120);
 
   return {
     title,
     description,
-    keywords: [store.name, `${store.area}フィリピンパブ`, post.title, "フィリピンパブ"],
+    keywords: [...storeKeywords(store), post.title],
     openGraph: { title, description },
     alternates: { canonical: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/stores/${slug}/news/${id}` },
   };

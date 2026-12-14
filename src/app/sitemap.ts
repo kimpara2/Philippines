@@ -1,22 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 import type { MetadataRoute } from "next";
+import { ALL_AREAS, PREFECTURE_AREAS } from "@/lib/areas";
+import { GENRES } from "@/lib/seo";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
 
-const ALL_AREAS = [
-  "愛知", "栄", "錦", "大須", "名古屋",
-  "静岡", "浜松", "静岡市", "沼津",
-  "岐阜", "岐阜市",
-  "三重", "四日市",
-];
-
-const CATEGORIES = ["フィリピンパブ", "スナック", "ガールズバー", "バー", "キャバクラ"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
   const { data: stores } = await supabase
     .from("stores")
-    .select("slug, updated_at")
+    .select("slug, updated_at, area, category")
     .eq("is_published", true)
     .eq("is_approved", true);
 
@@ -35,9 +29,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: PRIORITY_AREAS.includes(area) ? 0.9 : 0.7,
   }));
 
-  // エリア × カテゴリの組み合わせURL（13エリア × 5カテゴリ = 65件）
+  // エリア × カテゴリの組み合わせURL
+  // 店舗が1件もない組み合わせは内容が薄いので載せない（ページ自体は残る）
+  const hasStores = (area: string, category: string) => {
+    const areas = [area, ...(PREFECTURE_AREAS[area] ?? [])];
+    return (stores ?? []).some((s) => s.category === category && s.area && areas.includes(s.area));
+  };
   const areaCategoryUrls: MetadataRoute.Sitemap = ALL_AREAS.flatMap((area) =>
-    CATEGORIES.map((category) => ({
+    GENRES.filter((category) => hasStores(area, category)).map((category) => ({
       url: `${SITE_URL}/area/${encodeURIComponent(area)}?category=${encodeURIComponent(category)}`,
       changeFrequency: "daily" as const,
       priority: PRIORITY_AREAS.includes(area) ? 0.85 : 0.65,
