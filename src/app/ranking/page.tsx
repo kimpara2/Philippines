@@ -4,13 +4,31 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
+import { Pagination } from "@/components/ui/Pagination";
 
-export const metadata: Metadata = {
+const BASE_METADATA: Metadata = {
   title: "フィリピンパブ 人気ランキング",
   description:
     "口コミ評価が高い人気のフィリピンパブ・スナックをランキング形式で紹介。エリア別の人気店を探すなら東海NIGHT。",
   keywords: ["フィリピンパブ", "ランキング", "人気", "おすすめ", "口コミ", "評価"],
 };
+
+// 1ページ目は従来とまったく同じ。2ページ目以降だけページ番号を付ける
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { page } = await searchParams;
+  const p = Math.max(1, parseInt(page ?? "1") || 1);
+  if (p === 1) return BASE_METADATA;
+  return {
+    ...BASE_METADATA,
+    title: `フィリピンパブ 人気ランキング (${p}ページ目)`,
+    alternates: { canonical: `${SITE_URL}/ranking?page=${p}` },
+  };
+}
+
+type Props = { searchParams: Promise<{ page?: string }> };
+
+// 1ページに出す件数（全店を1ページに出すとページが数MBになり重くなるため）
+const PAGE_SIZE = 30;
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
 
@@ -30,7 +48,8 @@ function StarDisplay({ rating }: { rating: number }) {
   );
 }
 
-export default async function RankingPage() {
+export default async function RankingPage({ searchParams }: Props) {
+  const { page } = await searchParams;
   const supabase = await createClient();
 
   // 口コミ付きで承認済み・公開中の店舗を取得
@@ -68,6 +87,11 @@ export default async function RankingPage() {
       if (b.avgRating !== a.avgRating) return b.avgRating - a.avgRating;
       return b.reviewCount - a.reviewCount;
     });
+
+  const totalPages = Math.max(1, Math.ceil(ranked.length / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, parseInt(page ?? "1") || 1), totalPages);
+  const offset = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = ranked.slice(offset, offset + PAGE_SIZE);
 
   // JSON-LD（ItemList）
   const jsonLd = {
@@ -114,7 +138,8 @@ export default async function RankingPage() {
         </div>
       ) : (
         <div className="border-y border-dark-border divide-y divide-dark-border">
-          {ranked.map((store, i) => {
+          {pageItems.map((store, idx) => {
+            const i = offset + idx;
             const priceText =
               store.min_price && store.max_price
                 ? `¥${store.min_price.toLocaleString()}〜¥${store.max_price.toLocaleString()}`
@@ -124,19 +149,19 @@ export default async function RankingPage() {
 
             return (
               <Link key={store.id} href={`/stores/${store.slug}`} className="block group">
-                <div className="flex h-36 md:h-44 bg-dark-card group-hover:bg-dark transition-colors overflow-hidden">
+                <div className="flex md:h-44 bg-dark-card group-hover:bg-dark transition-colors overflow-hidden">
 
                   {/* ランキング番号 */}
-                  <div className="flex items-center justify-center w-14 md:w-20 shrink-0 bg-dark border-r border-dark-border">
+                  <div className="flex items-center justify-center w-10 md:w-20 shrink-0 bg-dark border-r border-dark-border">
                     {i < 3 ? (
-                      <span className="text-2xl md:text-3xl">{MEDAL[i]}</span>
+                      <span className="text-xl md:text-3xl">{MEDAL[i]}</span>
                     ) : (
-                      <span className="text-white font-black text-xl md:text-2xl">{i + 1}</span>
+                      <span className="text-white font-black text-base md:text-2xl">{i + 1}</span>
                     )}
                   </div>
 
                   {/* 店舗画像 */}
-                  <div className="relative w-36 h-36 md:w-44 md:h-44 shrink-0">
+                  <div className="relative w-24 min-h-24 self-stretch md:w-44 md:h-44 shrink-0">
                     {store.cover_image_url ? (
                       <Image
                         src={store.cover_image_url}
@@ -146,13 +171,13 @@ export default async function RankingPage() {
                         unoptimized
                       />
                     ) : (
-                      <div className="absolute inset-0 bg-dark-border flex items-center justify-center text-4xl">
+                      <div className="absolute inset-0 bg-dark-border flex items-center justify-center text-2xl md:text-4xl">
                         🍹
                       </div>
                     )}
                     {store.area && (
                       <div className="absolute top-2 left-2">
-                        <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full font-bold">
+                        <span className="bg-primary text-white text-[10px] md:text-xs px-1.5 md:px-2 py-0.5 rounded-full font-bold">
                           {store.area}
                         </span>
                       </div>
@@ -160,13 +185,13 @@ export default async function RankingPage() {
                   </div>
 
                   {/* テキスト */}
-                  <div className="flex-1 flex flex-col justify-center px-5 md:px-8 py-4 min-w-0">
-                    <h2 className="text-white font-black text-base md:text-xl leading-tight group-hover:text-primary transition-colors mb-1.5">
+                  <div className="flex-1 flex flex-col justify-center px-3 md:px-8 py-3 md:py-4 min-w-0">
+                    <h2 className="text-white font-black text-sm md:text-xl leading-tight group-hover:text-primary transition-colors mb-1.5 line-clamp-2 break-words">
                       {store.name}
                     </h2>
 
                     {/* 評価 */}
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2">
                       <StarDisplay rating={store.avgRating} />
                       <span className="text-yellow-400 font-bold text-sm">
                         {store.avgRating > 0 ? store.avgRating.toFixed(1) : "—"}
@@ -182,16 +207,16 @@ export default async function RankingPage() {
                       </p>
                     )}
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    <div className="flex flex-col md:flex-row md:flex-wrap gap-x-4 gap-y-1 min-w-0">
                       {store.address && (
-                        <span className="text-gray-400 text-xs flex items-center gap-1">
-                          <span>📍</span>
-                          <span className="line-clamp-1">{store.address}</span>
+                        <span className="text-gray-400 text-xs flex items-center gap-1 min-w-0">
+                          <span className="shrink-0">📍</span>
+                          <span className="truncate">{store.address}</span>
                         </span>
                       )}
                       {store.open_hours && (
-                        <span className="text-gray-400 text-xs flex items-center gap-1">
-                          <span>🕐</span>{store.open_hours}
+                        <span className="text-gray-400 text-xs flex items-center gap-1 min-w-0">
+                          <span className="shrink-0">🕐</span><span className="truncate">{store.open_hours}</span>
                         </span>
                       )}
                       {priceText && (
@@ -203,7 +228,7 @@ export default async function RankingPage() {
                   </div>
 
                   {/* 矢印 */}
-                  <div className="flex items-center pr-5 md:pr-8 shrink-0 text-gray-600 group-hover:text-primary transition-colors">
+                  <div className="hidden sm:flex items-center pr-5 md:pr-8 shrink-0 text-gray-600 group-hover:text-primary transition-colors">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
@@ -214,6 +239,8 @@ export default async function RankingPage() {
           })}
         </div>
       )}
+
+      <Pagination current={currentPage} total={totalPages} href={(p) => (p > 1 ? `/ranking?page=${p}` : "/ranking")} />
 
       {/* CTAセクション */}
       <div className="mt-12 text-center">

@@ -96,7 +96,7 @@ export function StoreListItem({
           )}
 
           {/* 基本情報グリッド */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mb-3">
+          <div className="grid grid-cols-1 gap-y-1.5 mb-3">
             {store.address && (
               <span className="text-gray-400 text-xs flex items-start gap-1.5">
                 <span className="shrink-0 mt-0.5">📍</span>

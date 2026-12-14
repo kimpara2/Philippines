@@ -16,20 +16,28 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
+// 一度に表示する最大件数（多すぎるとページが重くなるため）
+const MAX_RESULTS = 60;
+
 export default async function SearchPage({ searchParams }: Props) {
   const { q } = await searchParams;
   const supabase = await createClient();
 
   let stores: Store[] | null = null;
-  if (q && q.trim()) {
-    const { data } = await supabase
+  let totalCount = 0;
+  // 検索語の記号を除く（絞り込み条件の文字列が壊れないように）
+  const keyword = (q ?? "").replace(/[,()%*\\]/g, " ").trim();
+  if (keyword) {
+    const { data, count } = await supabase
       .from("stores")
-      .select("*")
+      .select("*", { count: "exact" })
       .eq("is_published", true)
       .eq("is_approved", true)
-      .or(`name.ilike.%${q}%,description.ilike.%${q}%,area.ilike.%${q}%,address.ilike.%${q}%`)
-      .order("created_at", { ascending: false });
+      .or(`name.ilike.%${keyword}%,description.ilike.%${keyword}%,area.ilike.%${keyword}%,address.ilike.%${keyword}%`)
+      .order("created_at", { ascending: false })
+      .limit(MAX_RESULTS);
     stores = data as Store[] | null;
+    totalCount = count ?? stores?.length ?? 0;
   }
 
   return (
@@ -40,25 +48,27 @@ export default async function SearchPage({ searchParams }: Props) {
         <span className="text-white">検索結果</span>
       </nav>
 
-      <h1 className="text-2xl font-black text-white mb-2">
-        🔍 &quot;{q}&quot; の検索結果
+      <h1 className="text-2xl font-black text-white mb-2 break-words">
+        {keyword ? <>🔍 &quot;{q}&quot; の検索結果</> : "🔍 店舗を検索"}
       </h1>
       <p className="text-gray-400 text-sm mb-8">
-        {stores ? `${stores.length}件見つかりました` : "キーワードを入力してください"}
+        {stores
+          ? `${totalCount}件見つかりました${totalCount > MAX_RESULTS ? `（新しい順に${MAX_RESULTS}件を表示。エリアやジャンルで絞り込むと探しやすくなります）` : ""}`
+          : "店舗名・エリア・住所などのキーワードを入力してください"}
       </p>
 
       {/* 検索フォーム */}
-      <form action="/search" method="get" className="flex gap-2 mb-10 max-w-lg">
+      <form action="/search" method="get" className="flex gap-2 mb-10 w-full max-w-lg">
         <input
           type="text"
           name="q"
           defaultValue={q}
           placeholder="店舗名・エリアで検索..."
-          className="flex-1 bg-dark-card border border-dark-border rounded-full px-5 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary"
+          className="flex-1 min-w-0 bg-dark-card border border-dark-border rounded-full px-4 sm:px-5 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary"
         />
         <button
           type="submit"
-          className="bg-primary hover:bg-primary-hover text-white px-6 py-3 rounded-full font-bold transition-colors"
+          className="shrink-0 whitespace-nowrap bg-primary hover:bg-primary-hover text-white px-5 sm:px-6 py-3 rounded-full font-bold transition-colors"
         >
           検索
         </button>
@@ -70,7 +80,7 @@ export default async function SearchPage({ searchParams }: Props) {
             <StoreCard key={store.id} store={store} />
           ))}
         </div>
-      ) : q ? (
+      ) : keyword ? (
         <div className="text-center py-20 bg-dark-card rounded-2xl border border-dark-border">
           <div className="text-5xl mb-4">😢</div>
           <p className="text-gray-400">&quot;{q}&quot; に一致する店舗が見つかりませんでした</p>

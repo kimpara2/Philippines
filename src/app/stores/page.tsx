@@ -4,22 +4,27 @@ import { createClient } from "@/lib/supabase/server";
 import { StoreListItem } from "@/components/store/StoreListItem";
 import Link from "next/link";
 import { SUB_AREAS, isKnownArea } from "@/lib/areas";
+import { dailyShuffle } from "@/lib/shuffle";
+import { Pagination } from "@/components/ui/Pagination";
 import type { Metadata } from "next";
 import type { Store, CastPreview } from "@/types/database";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { area, category, q } = await searchParams;
+  const { area, category, q, page } = await searchParams;
   const prefix = [area, category].filter(Boolean).join(" ");
-  const title = prefix ? `${prefix}の店舗一覧` : "東海の夜遊び店舗一覧";
+  const pageLabel = page && parseInt(page) > 1 ? ` (${parseInt(page)}ページ目)` : "";
+  const title = `${prefix ? `${prefix}の店舗一覧` : "東海の夜遊び店舗一覧"}${pageLabel}`;
   const description = category
     ? `東海（愛知・静岡・岐阜・三重）の${category}一覧${area ? `（${area}）` : ""}。営業時間・料金・アクセス情報を掲載。`
     : "東海エリアのフィリピンパブ・スナック・ガールズバー・バー・キャバクラ一覧。エリア・ジャンルで絞り込めます。";
   // 重複を避けるため、エリア指定ありはエリアページを正規URLにする
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const cat = category ? `?category=${encodeURIComponent(category)}` : "";
+  const pageNum = Math.max(1, parseInt(page ?? "1") || 1);
+  const pageQs = pageNum > 1 ? `${cat ? "&" : "?"}page=${pageNum}` : "";
   const canonical = area && isKnownArea(area)
     ? `${siteUrl}/area/${encodeURIComponent(area)}${cat}`
-    : `${siteUrl}/stores${cat}`;
+    : `${siteUrl}/stores${cat}${pageQs}`;
   return {
     title,
     description,
@@ -43,14 +48,18 @@ type SearchParams = {
   area?: string;
   q?: string;
   category?: string;
+  page?: string;
 };
+
+const PAGE_SIZE = 24;
 
 type Props = {
   searchParams: Promise<SearchParams>;
 };
 
 export default async function StoresPage({ searchParams }: Props) {
-  const { area, q, category } = await searchParams;
+  const { area, q, category, page } = await searchParams;
+  const currentPage = Math.max(1, parseInt(page ?? "1") || 1);
   const supabase = await createClient();
 
   let query = supabase
@@ -70,8 +79,9 @@ export default async function StoresPage({ searchParams }: Props) {
   }
 
   // キーワード検索
-  if (q) {
-    query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%`);
+  const keyword = (q ?? "").replace(/[,()%*\\]/g, " ").trim();
+  if (keyword) {
+    query = query.or(`name.ilike.%${keyword}%,description.ilike.%${keyword}%`);
   }
 
   // 管理者ユーザーのIDを取得
@@ -86,9 +96,22 @@ export default async function StoresPage({ searchParams }: Props) {
   const allStores = (storesRaw as Store[] | null) ?? [];
   const adminStores = allStores.filter((s) => s.owner_id && adminIds.has(s.owner_id));
   const otherStores = allStores.filter((s) => !s.owner_id || !adminIds.has(s.owner_id));
-  const otherWithImage = otherStores.filter((s) => s.cover_image_url).sort(() => Math.random() - 0.5);
-  const otherNoImage   = otherStores.filter((s) => !s.cover_image_url).sort(() => Math.random() - 0.5);
-  const stores = [...adminStores, ...otherWithImage, ...otherNoImage];
+  const otherWithImage = dailyShuffle(otherStores.filter((s) => s.cover_image_url));
+  const otherNoImage   = dailyShuffle(otherStores.filter((s) => !s.cover_image_url));
+  const sortedStores = [...adminStores, ...otherWithImage, ...otherNoImage];
+  const totalCount = sortedStores.length;
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+  // 1ページ24件ずつ表示（全件を1ページに出すとページが数MBになり重くなるため）
+  const stores = sortedStores.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pageHref = (p: number) => {
+    const sp = new URLSearchParams();
+    if (category) sp.set("category", category);
+    if (area) sp.set("area", area);
+    if (q) sp.set("q", q);
+    if (p > 1) sp.set("page", String(p));
+    const qs = sp.toString();
+    return `/stores${qs ? `?${qs}` : ""}`;
+  };
 
   // キャスト写真・店舗写真を取得
   const storeIds = (stores ?? []).map((s) => s.id);
@@ -113,14 +136,14 @@ export default async function StoresPage({ searchParams }: Props) {
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10">
+    <div className="max-w-7xl mx-auto px-4 py-10">
       <h1 className="text-2xl font-black text-white mb-2">
         🏪 店舗一覧
         {category && <span className="text-primary ml-2">— {category}</span>}
         {area && <span className="text-primary ml-2">— {area}</span>}
       </h1>
       <p className="text-gray-400 text-sm mb-8">
-        {stores?.length ?? 0}件の店舗が見つかりました
+        {totalCount}件の店舗が見つかりました{totalPages > 1 ? `（${currentPage} / ${totalPages}ページ）` : ""}
       </p>
 
       {/* カテゴリフィルター */}
@@ -179,11 +202,14 @@ export default async function StoresPage({ searchParams }: Props) {
 
       {/* 店舗リスト */}
       {stores && stores.length > 0 ? (
-        <div className="flex flex-col gap-4">
-          {stores.map((store) => (
-            <StoreListItem key={store.id} store={store} casts={castsByStore[store.id]} photos={photosByStore[store.id]} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {stores.map((store) => (
+              <StoreListItem key={store.id} store={store} casts={castsByStore[store.id]} photos={photosByStore[store.id]} />
+            ))}
+          </div>
+          <Pagination current={currentPage} total={totalPages} href={pageHref} />
+        </>
       ) : (
         <div className="text-center py-20 bg-dark-card rounded-2xl border border-dark-border">
           <div className="text-5xl mb-4">🔍</div>
