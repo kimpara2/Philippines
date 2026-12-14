@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PREFECTURE_AREAS, PREFECTURES, isKnownArea, prefectureOf } from "@/lib/areas";
 import { computeAreaFacts } from "@/lib/storeFacts";
 import { dailyShuffle } from "@/lib/shuffle";
+import { FEATURES, genreSlugOf } from "@/lib/features";
 import { Pagination } from "@/components/ui/Pagination";
 import { AreaFactsSection } from "@/components/store/AreaFactsSection";
 import { notFound } from "next/navigation";
@@ -348,6 +349,12 @@ export default async function AreaPage({ params, searchParams }: Props) {
   // 掲載データの集計（このページの条件に当てはまる全店舗）
   const facts = computeAreaFacts(allAreaStores);
 
+  // 条件別ページ（今はスナックのみ）への入口。当てはまる店がある条件だけ出す
+  const genreSlug = category ? genreSlugOf(category) : null;
+  const featureLinks = genreSlug
+    ? FEATURES.map((f) => ({ f, count: allAreaStores.filter(f.match).length })).filter((x) => x.count > 0)
+    : [];
+
   // 近くのエリア（同じ県の他エリア → 他県の主要エリア）
   const sameAreas = pref ? (PREFECTURE_AREAS[pref] ?? []).filter((a) => a !== decodedArea) : (PREFECTURE_AREAS[decodedArea] ?? []);
   const otherPrefs = PREFECTURES.filter((p) => p.name !== (pref ?? decodedArea)).map((p) => p.name);
@@ -468,6 +475,24 @@ export default async function AreaPage({ params, searchParams }: Props) {
         total={totalPages}
         href={(p) => `/area/${area}${category ? `?category=${encodeURIComponent(category)}${p > 1 ? `&page=${p}` : ""}` : p > 1 ? `?page=${p}` : ""}`}
       />
+
+      {/* 条件から探す */}
+      {featureLinks.length > 0 && (
+        <div className="mt-10">
+          <h2 className="text-lg font-bold text-white mb-3">条件から{decodedArea}の{category}を探す</h2>
+          <div className="flex flex-wrap gap-2">
+            {featureLinks.map(({ f, count }) => (
+              <Link
+                key={f.slug}
+                href={`/area/${decodedArea}/${genreSlug}/${f.slug}`}
+                className="px-4 py-2 rounded-full bg-dark-card border border-dark-border text-gray-200 hover:border-primary hover:text-white text-sm font-bold transition-colors"
+              >
+                {f.titleFor(decodedArea, category ?? "")}（{count}件）
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 掲載データから見た特徴 */}
       {totalCount > 0 && <AreaFactsSection label={pageLabel} facts={facts} />}

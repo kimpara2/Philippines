@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { MetadataRoute } from "next";
 import { ALL_AREAS, PREFECTURE_AREAS } from "@/lib/areas";
 import { GENRES } from "@/lib/seo";
+import { FEATURES, GENRE_SLUGS, MIN_INDEXABLE } from "@/lib/features";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com";
 
@@ -10,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
   const { data: stores } = await supabase
     .from("stores")
-    .select("slug, updated_at, area, category")
+    .select("slug, updated_at, area, category, open_hours, regular_holiday, nearest_station")
     .eq("is_published", true)
     .eq("is_approved", true);
 
@@ -43,6 +44,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
+  // 条件別ページ：当てはまる店が MIN_INDEXABLE 件以上のものだけ
+  const featureUrls: MetadataRoute.Sitemap = ALL_AREAS
+    .filter((area) => (PREFECTURE_AREAS[area]?.length ?? 0) !== 1) // 中身が市のページと同じ県は載せない
+    .flatMap((area) => {
+    const areas = [area, ...(PREFECTURE_AREAS[area] ?? [])];
+    return Object.entries(GENRE_SLUGS).flatMap(([slug, genre]) => {
+      const inArea = (stores ?? []).filter((s) => s.category === genre && s.area && areas.includes(s.area));
+      return FEATURES.filter((f) => inArea.filter(f.match).length >= MIN_INDEXABLE).map((f) => ({
+        url: `${SITE_URL}/area/${encodeURIComponent(area)}/${slug}/${f.slug}`,
+        changeFrequency: "weekly" as const,
+        priority: 0.6,
+      }));
+    });
+  });
+
   return [
     { url: SITE_URL, changeFrequency: "daily", priority: 1.0 },
     { url: `${SITE_URL}/stores`, changeFrequency: "daily", priority: 0.9 },
@@ -53,6 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.3 },
     ...areaUrls,
     ...areaCategoryUrls,
+    ...featureUrls,
     ...storeUrls,
   ];
 }

@@ -49,6 +49,13 @@ export function openOnSunday(holiday: string | null): boolean | null {
   return !/日曜|日・|・日|^日$/.test(holiday);
 }
 
+// 最寄り駅からの徒歩分数（「浜松駅　徒歩8分」→ 8）。読めなければ null
+export function walkMinutes(s: string | null): number | null {
+  if (!s) return null;
+  const m = normalize(s).match(/徒歩\s*(\d{1,2})\s*(?:分|ふん)/);
+  return m ? parseInt(m[1], 10) : null;
+}
+
 export function stationName(s: string | null): string | null {
   if (!s) return null;
   const name = normalize(s).split(/[ 　/～]|徒歩/)[0].trim();
