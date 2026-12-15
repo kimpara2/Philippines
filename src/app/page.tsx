@@ -122,7 +122,7 @@ export default async function HomePage() {
 
   const { data: newsRaw } = await supabase
     .from("site_news")
-    .select("id, title, body, category, created_at")
+    .select("id, title, body, category, thumbnail_url, created_at")
     .eq("is_published", true)
     .order("created_at", { ascending: false })
     .limit(3);

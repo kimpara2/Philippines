@@ -162,6 +162,19 @@ export default async function BlogPostPage({ params }: Props) {
                 p: ({ children }) => (
                   <p className="mb-4 leading-relaxed">{children}</p>
                 ),
+                // 記事内リンク：サイト内はページ遷移、外部は新しいタブ
+                a: ({ href, children }) => {
+                  const internal = !!href && (href.startsWith("/") || href.includes("tokai-night.com"));
+                  return (
+                    <a
+                      href={href}
+                      className="text-gold underline underline-offset-4 decoration-gold/50 hover:text-gold-light break-words"
+                      {...(internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                    >
+                      {children}
+                    </a>
+                  );
+                },
                 strong: ({ children }) => (
                   <strong className="text-white font-bold">{children}</strong>
                 ),
