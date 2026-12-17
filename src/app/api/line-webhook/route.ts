@@ -67,14 +67,14 @@ export async function POST(req: Request) {
     if (!userId || userId === admin) continue; // 自分自身のメッセージは知らせない
     if (ev.type !== "message" && ev.type !== "follow") continue;
 
-    const last = lastNotified.get(userId) ?? 0;
-    if (now - last < THROTTLE_MS) continue;
-    lastNotified.set(userId, now);
-
     const name = await displayName(userId);
     if (ev.type === "follow") {
+      // 友だち追加は毎回知らせる（メッセージの30分ルールには数えない）
       await notifyAdmin(`🆕 公式LINEに友だち追加：${name}さん`);
     } else {
+      const last = lastNotified.get(userId) ?? 0;
+      if (now - last < THROTTLE_MS) continue;
+      lastNotified.set(userId, now);
       const m = ev.message;
       const content = m?.type === "text" ? `「${(m.text ?? "").slice(0, 100)}」` : KIND[m?.type ?? ""] ?? "";
       await notifyAdmin(`💬 公式LINEにメッセージ：${name}さん\n${content}\n※返信は公式アカウントのアプリから`);
