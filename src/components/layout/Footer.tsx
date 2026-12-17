@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Logo } from "./Logo";
 import { PREFECTURES } from "@/lib/areas";
 import { GENRES } from "@/lib/seo";

@@ -1,7 +1,7 @@
 // よくある質問（FAQ）ページ — FAQPage JSON-LDでリッチスニペット狙い
 
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 export const metadata: Metadata = {
   title: "よくある質問（FAQ）",

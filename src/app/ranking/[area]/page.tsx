@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NoPhoto } from "@/components/store/NoPhoto";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

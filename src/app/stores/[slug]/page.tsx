@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NoPhoto } from "@/components/store/NoPhoto";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Image from "next/image";
 import { CastCard } from "@/components/cast/CastCard";
 import { ReviewCard } from "@/components/review/ReviewCard";

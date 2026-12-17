@@ -1,6 +1,6 @@
 // 審査待ちページ（未承認店舗がログイン後にリダイレクトされる）
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";

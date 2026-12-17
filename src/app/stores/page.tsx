@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { StoreListItem } from "@/components/store/StoreListItem";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { SUB_AREAS, isKnownArea } from "@/lib/areas";
 import { dailyShuffle } from "@/lib/shuffle";
 import { Pagination } from "@/components/ui/Pagination";

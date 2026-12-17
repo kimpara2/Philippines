@@ -3,7 +3,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import type { Metadata } from "next";
 import type { Store, CastPreview } from "@/types/database";
 import { PREFECTURE_AREAS, isKnownArea, prefectureOf } from "@/lib/areas";

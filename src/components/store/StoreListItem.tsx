@@ -2,7 +2,7 @@
 
 // 店舗リスト表示コンポーネント（縦並び・全幅画像スライドショー付き）
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Image from "next/image";
 import type { Store, CastPreview } from "@/types/database";
 import { useTranslations } from "next-intl";

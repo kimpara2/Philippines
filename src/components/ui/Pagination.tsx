@@ -1,6 +1,6 @@
 // ページ番号（多いときは「1 … 4 5 6 … 29」のように省略してスマホでもはみ出さない）
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 export function Pagination({ current, total, href }: { current: number; total: number; href: (page: number) => string }) {
   if (total <= 1) return null;

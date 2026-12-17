@@ -1,6 +1,6 @@
 // トップページ
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { NoPhoto } from "@/components/store/NoPhoto";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";

@@ -1,7 +1,7 @@
 // サイト全体ニュース・コラム一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Image from "next/image";
 import type { Metadata } from "next";
 

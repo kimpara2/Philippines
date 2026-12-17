@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { ReviewCard } from "@/components/review/ReviewCard";
 import { ReviewFormClient } from "@/components/review/ReviewFormClient";
 import type { ReviewWithProfile } from "@/types/database";

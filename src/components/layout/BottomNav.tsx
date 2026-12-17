@@ -2,7 +2,7 @@
 
 // スマホ用の画面下メニュー
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { usePathname } from "next/navigation";
 import { Home, Search, MapPin, Crown, Heart } from "lucide-react";
 

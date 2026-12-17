@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 export default function ApplyPage() {
   const { slug } = useParams<{ slug: string }>();

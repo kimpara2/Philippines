@@ -1,7 +1,7 @@
 // キャスト一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { SUB_AREAS } from "@/lib/areas";
 import Image from "next/image";
 import type { Metadata } from "next";

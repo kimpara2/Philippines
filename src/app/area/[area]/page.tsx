@@ -11,7 +11,7 @@ import { notFound } from "next/navigation";
 import { StoreListItem } from "@/components/store/StoreListItem";
 import { RecruitBanner } from "@/components/recruit/RecruitBanner";
 import { FeaturedCastSection, type FeaturedCast } from "@/components/cast/FeaturedCastSection";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import type { Store, CastPreview } from "@/types/database";

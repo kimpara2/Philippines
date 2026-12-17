@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { NoPhoto } from "@/components/store/NoPhoto";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Image from "next/image";
 import { Heart, MapPin, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";

@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { StoreCard } from "@/components/store/StoreCard";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import type { Metadata } from "next";
 import type { Store } from "@/types/database";
 

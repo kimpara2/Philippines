@@ -2,7 +2,7 @@
 
 // 店舗カードコンポーネント（店舗一覧ページなどで使う）
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { NoPhoto } from "@/components/store/NoPhoto";
 import Image from "next/image";
 import type { Store, CastPreview } from "@/types/database";

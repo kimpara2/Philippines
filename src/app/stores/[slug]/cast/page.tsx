@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { CastCard } from "@/components/cast/CastCard";
 import type { Metadata } from "next";
 
