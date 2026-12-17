@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyAdmin, nowJst } from "@/lib/lineNotify";
 
 type RegisterData = {
   storeName: string;
@@ -68,6 +69,13 @@ export async function registerStore(data: RegisterData): Promise<{ error?: strin
     await supabase.auth.admin.deleteUser(user.id);
     return { error: "店舗情報の登録に失敗しました: " + storeError.message };
   }
+
+  await notifyAdmin(
+    `🏪 店舗の掲載申請（アカウント登録）がありました\n${nowJst()}\n\n` +
+      `店舗名: ${data.storeName}\nエリア: ${data.area}\nご担当者: ${data.contactName}\n` +
+      `電話: ${data.phone || "-"}\nメール: ${data.contactEmail}\n\n${data.message || "（メッセージなし）"}\n\n` +
+      `管理画面の「店舗管理・申請」で承認できます。`
+  );
 
   return { success: true };
 }

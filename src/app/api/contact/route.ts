@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { notifyAdmin, nowJst } from "@/lib/lineNotify";
 
 export async function POST(req: Request) {
   const { name, email, subject, body } = await req.json();
@@ -37,6 +38,8 @@ ${body}
 `,
     });
   }
+
+  await notifyAdmin(`✉️ お問い合わせが届きました\n${nowJst()}\n\n件名: ${subject}\nお名前: ${name}\nメール: ${email}\n\n${String(body).slice(0, 1500)}`);
 
   return NextResponse.json({ success: true });
 }

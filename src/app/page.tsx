@@ -1,6 +1,7 @@
 // トップページ
 
 import Link from "@/components/ui/Link";
+import { ListingBanner } from "@/components/listing/ListingBanner";
 import { NoPhoto } from "@/components/store/NoPhoto";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
@@ -342,6 +343,11 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* 店舗オーナー向け 掲載案内 */}
+      <section className="max-w-6xl mx-auto px-4 pb-12">
+        <ListingBanner />
+      </section>
     </div>
     </>
   );

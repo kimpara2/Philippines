@@ -4,17 +4,11 @@ import { useState } from "react";
 import Link from "@/components/ui/Link";
 import { Logo } from "@/components/layout/Logo";
 import { registerStore } from "./actions";
+import { PREFECTURES } from "@/lib/areas";
 
-const AREAS = [
-  "新宿", "池袋", "六本木", "錦糸町", "上野",
-  "横浜", "川崎",
-  "栄（名古屋）", "錦（名古屋）",
-  "浜松", "静岡",
-  "なんば", "心斎橋", "梅田", "北新地", "神戸", "京都",
-  "すすきの（札幌）",
-  "中洲（福岡）", "天神（福岡）",
-  "広島", "那覇", "仙台", "その他",
-];
+// 東海4県のエリア（県ごとに「その他の地域」も選べる）
+const AREAS = PREFECTURES.flatMap((p) => [...p.areas, p.name]);
+const AREA_LABEL = (a: string) => (PREFECTURES.some((p) => p.name === a) ? `${a}県のその他の地域` : a);
 
 export default function RegisterPage() {
   const [step, setStep] = useState(1);
@@ -132,7 +126,7 @@ export default function RegisterPage() {
                 <select value={area} onChange={(e) => setArea(e.target.value)} required
                   className="w-full bg-dark border border-dark-border rounded-lg px-4 py-3 text-white focus:outline-none focus:border-primary">
                   <option value="">選択してください</option>
-                  {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+                  {AREAS.map((a) => <option key={a} value={a}>{AREA_LABEL(a)}</option>)}
                 </select>
               </div>
 

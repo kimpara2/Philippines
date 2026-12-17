@@ -40,7 +40,7 @@ export function Header() {
             <Link href="/auth/login" className="text-white/80 hover:text-gold text-sm transition-colors">
               {t("storeLogin")}
             </Link>
-            <Link href="/auth/register" className="border border-gold text-gold hover:bg-gold hover:text-navy text-sm px-4 py-1.5 rounded-full transition-colors font-bold">
+            <Link href="/listing" className="border border-gold text-gold hover:bg-gold hover:text-navy text-sm px-4 py-1.5 rounded-full transition-colors font-bold">
               {t("applyListing")}
             </Link>
           </div>
@@ -98,7 +98,7 @@ export function Header() {
                 <Link href="/auth/login" className="text-white/80 hover:text-gold text-sm" onClick={close}>
                   {t("storeLogin")}
                 </Link>
-                <Link href="/auth/register" className="border border-gold text-gold text-sm px-4 py-1.5 rounded-full font-bold" onClick={close}>
+                <Link href="/listing" className="border border-gold text-gold text-sm px-4 py-1.5 rounded-full font-bold" onClick={close}>
                   {t("applyListing")}
                 </Link>
               </div>

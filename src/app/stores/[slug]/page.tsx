@@ -1,6 +1,7 @@
 // 店舗詳細ページ
 
 import { createClient } from "@/lib/supabase/server";
+import { ListingBanner } from "@/components/listing/ListingBanner";
 import { NoPhoto } from "@/components/store/NoPhoto";
 import { notFound } from "next/navigation";
 import Link from "@/components/ui/Link";
@@ -505,6 +506,9 @@ export default async function StoreDetailPage({ params }: Props) {
           </div>
         </section>
       )}
+
+      {/* 店舗オーナー向け 掲載案内 */}
+      <ListingBanner className="mt-10" />
     </div>
   );
 }

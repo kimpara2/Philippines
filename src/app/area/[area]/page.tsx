@@ -1,6 +1,7 @@
 // エリア別店舗一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
+import { ListingBanner } from "@/components/listing/ListingBanner";
 import { PREFECTURE_AREAS, PREFECTURES, isKnownArea, prefectureOf } from "@/lib/areas";
 import { computeAreaFacts } from "@/lib/storeFacts";
 import { dailyShuffle } from "@/lib/shuffle";
@@ -496,6 +497,9 @@ export default async function AreaPage({ params, searchParams }: Props) {
 
       {/* 掲載データから見た特徴 */}
       {totalCount > 0 && <AreaFactsSection label={pageLabel} facts={facts} />}
+
+      {/* 店舗オーナー向け 掲載案内 */}
+      <ListingBanner className="mt-10" />
 
       {/* 近くのエリアの同じ業種 */}
       {(sameAreas.length > 0 || otherPrefs.length > 0) && (

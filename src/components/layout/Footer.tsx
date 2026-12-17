@@ -64,7 +64,7 @@ export function Footer() {
                 { href: "/faq",          icon: HelpCircle,label: "よくある質問" },
                 { href: "/contact",      icon: Mail,      label: "お問い合わせ" },
                 { href: "/auth/login",   icon: LogIn,     label: "ログイン" },
-                { href: "/auth/register",icon: UserPlus,  label: "会員登録" },
+                { href: "/listing",      icon: UserPlus,  label: "店舗掲載のご案内（無料）" },
                 { href: "/dashboard",    icon: Settings,  label: "店舗管理画面" },
               ].map(({ href, icon: Icon, label }) => (
                 <li key={href}>

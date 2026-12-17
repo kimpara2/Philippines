@@ -1,6 +1,7 @@
 // 店舗一覧ページ
 
 import { createClient } from "@/lib/supabase/server";
+import { ListingBanner } from "@/components/listing/ListingBanner";
 import { StoreListItem } from "@/components/store/StoreListItem";
 import Link from "@/components/ui/Link";
 import { SUB_AREAS, isKnownArea } from "@/lib/areas";
@@ -218,6 +219,8 @@ export default async function StoresPage({ searchParams }: Props) {
           </p>
         </div>
       )}
+
+      <ListingBanner className="mt-12" />
     </div>
   );
 }
