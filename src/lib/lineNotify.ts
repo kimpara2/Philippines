@@ -4,19 +4,22 @@
 //   LINE_ADMIN_USER_ID        … 通知を受け取る人のユーザーID（U から始まる33文字）
 // どちらかが未設定のときは何もしない（サイトの動作は止めない）
 
-export async function notifyAdmin(text: string): Promise<void> {
+// 送れたら true を返す
+export async function notifyAdmin(text: string): Promise<boolean> {
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
   const to = process.env.LINE_ADMIN_USER_ID;
-  if (!token || !to) return;
+  if (!token || !to) return false;
   try {
-    await fetch("https://api.line.me/v2/bot/message/push", {
+    const res = await fetch("https://api.line.me/v2/bot/message/push", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ to, messages: [{ type: "text", text: text.slice(0, 4900) }] }),
       signal: AbortSignal.timeout(5000),
     });
+    if (!res.ok) console.error("LINE push failed:", res.status, await res.text().catch(() => ""));
+    return res.ok;
   } catch {
-    // 通知に失敗しても申し込み自体は成功させる
+    return false;
   }
 }
 

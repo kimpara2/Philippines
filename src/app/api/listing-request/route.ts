@@ -1,7 +1,7 @@
 // 掲載希望フォームの受付：保存して運営者のLINEに通知
 
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { notifyAdmin, nowJst } from "@/lib/lineNotify";
 
 const clean = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -42,17 +42,19 @@ export async function POST(req: Request) {
   ].join("\n");
 
   // お問い合わせ一覧（管理画面）に保存
-  const supabase = createAdminClient();
+  const supabase = await createClient(); // お問い合わせと同じく「誰でも送信可」の権限で保存
   const { error } = await supabase.from("contact_messages").insert({
     name: contactName,
     email: email || "-",
     subject: `【掲載希望】${storeName}`,
     body,
   });
-  if (error) {
+  if (error) console.error("listing-request insert failed:", error.message);
+
+  // 保存とLINE通知のどちらかができていれば受付成功
+  const notified = await notifyAdmin(`📩 掲載希望フォームが届きました\n${nowJst()}\n\n${body}`);
+  if (error && !notified) {
     return NextResponse.json({ error: "送信に失敗しました。時間をおいてもう一度お試しください" }, { status: 500 });
   }
-
-  await notifyAdmin(`📩 掲載希望フォームが届きました\n${nowJst()}\n\n${body}`);
   return NextResponse.json({ success: true });
 }
